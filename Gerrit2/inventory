@@ -1,0 +1,6 @@
+[gerrit_servers]
+# Replace with your server IP or hostname
+gerrit01 ansible_host=192.168.1.100 ansible_user=ansible
+
+[gerrit_servers:vars]
+ansible_python_interpreter=/usr/bin/python3

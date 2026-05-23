@@ -1,0 +1,44 @@
+---
+# =============================================================================
+# Gerrit 3.x – NoteDb backend (Git-native storage, no SQL database required)
+# Target OS : RHEL 7.9
+# =============================================================================
+- name: Install and configure Gerrit 3.x (NoteDb) on RHEL 7.9
+  hosts: gerrit_servers
+  become: yes
+  gather_facts: yes
+
+  pre_tasks:
+    - name: Verify target OS is RHEL / CentOS 7
+      assert:
+        that:
+          - ansible_os_family == "RedHat"
+          - ansible_distribution_major_version == "7"
+        fail_msg: >
+          This playbook targets RHEL/CentOS 7.
+          Detected: {{ ansible_distribution }} {{ ansible_distribution_version }}
+        success_msg: "OS check passed: {{ ansible_distribution }} {{ ansible_distribution_version }}"
+
+    - name: Display target host information
+      debug:
+        msg:
+          - "Hostname  : {{ inventory_hostname }}"
+          - "IP address: {{ ansible_default_ipv4.address }}"
+          - "OS        : {{ ansible_distribution }} {{ ansible_distribution_version }}"
+
+  roles:
+    - gerrit
+
+  post_tasks:
+    - name: Print Gerrit access information
+      debug:
+        msg:
+          - "============================================================"
+          - " Gerrit 3.x (NoteDb) installation complete!"
+          - "============================================================"
+          - " Web UI  : http://{{ ansible_default_ipv4.address }}:{{ gerrit_http_port }}"
+          - " SSH     : ssh -p {{ gerrit_ssh_port }} {{ ansible_default_ipv4.address }}"
+          - " Site dir: {{ gerrit_site_dir }}"
+          - " Storage : NoteDb (Git-backed, no SQL database)"
+          - " Logs    : journalctl -u gerrit -f"
+          - "============================================================"

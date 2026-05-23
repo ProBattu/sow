@@ -1,0 +1,94 @@
+---
+# =============================================================================
+# Gerrit2/install_postgresql.yml – PostgreSQL 13 on RHEL 7
+# =============================================================================
+
+# ---- Repository -------------------------------------------------------------
+- name: "POSTGRESQL | Install PGDG repo for RHEL 7"
+  yum:
+    name:  "https://download.postgresql.org/pub/repos/yum/reporpms/EL-7-x86_64/pgdg-redhat-repo-latest.noarch.rpm"
+    state: present
+  ignore_errors: yes
+
+# ---- Install ----------------------------------------------------------------
+- name: "POSTGRESQL | Install PostgreSQL {{ gerrit_db_pg_version }} packages"
+  yum:
+    name:
+      - "postgresql{{ gerrit_db_pg_version }}-server"
+      - "postgresql{{ gerrit_db_pg_version }}"
+      - "postgresql{{ gerrit_db_pg_version }}-contrib"
+      - "python-psycopg2"
+    state: present
+
+# ---- Initialise cluster -----------------------------------------------------
+- name: "POSTGRESQL | Check if cluster is already initialised"
+  stat:
+    path: "/var/lib/pgsql/{{ gerrit_db_pg_version }}/data/PG_VERSION"
+  register: _pg_data
+
+- name: "POSTGRESQL | Initialise PostgreSQL {{ gerrit_db_pg_version }} cluster"
+  command: "/usr/pgsql-{{ gerrit_db_pg_version }}/bin/postgresql-{{ gerrit_db_pg_version }}-setup initdb"
+  when: not _pg_data.stat.exists
+
+# ---- pg_hba.conf ------------------------------------------------------------
+- name: "POSTGRESQL | Allow md5 auth for gerrit user in pg_hba.conf"
+  blockinfile:
+    path:   "/var/lib/pgsql/{{ gerrit_db_pg_version }}/data/pg_hba.conf"
+    marker: "# {mark} ANSIBLE MANAGED – gerrit"
+    block: |
+      host    {{ gerrit_db_name }}   {{ gerrit_db_user }}   127.0.0.1/32   md5
+      host    {{ gerrit_db_name }}   {{ gerrit_db_user }}   ::1/128        md5
+  notify: restart postgresql
+
+# ---- postgresql.conf --------------------------------------------------------
+- name: "POSTGRESQL | Set listen_addresses to localhost only"
+  lineinfile:
+    path:   "/var/lib/pgsql/{{ gerrit_db_pg_version }}/data/postgresql.conf"
+    regexp: "^#?listen_addresses"
+    line:   "listen_addresses = 'localhost'"
+  notify: restart postgresql
+
+# ---- Service ----------------------------------------------------------------
+- name: "POSTGRESQL | Enable and start PostgreSQL {{ gerrit_db_pg_version }}"
+  systemd:
+    name:          "postgresql-{{ gerrit_db_pg_version }}"
+    state:         started
+    enabled:       yes
+    daemon_reload: yes
+
+- name: "POSTGRESQL | Wait for PostgreSQL to be ready"
+  wait_for:
+    host:    "127.0.0.1"
+    port:    "{{ gerrit_db_port }}"
+    delay:   5
+    timeout: 60
+
+# ---- Database and user ------------------------------------------------------
+- name: "POSTGRESQL | Create gerrit DB user"
+  become_user: postgres
+  postgresql_user:
+    name:            "{{ gerrit_db_user }}"
+    password:        "{{ gerrit_db_password }}"
+    role_attr_flags: NOSUPERUSER,NOCREATEROLE,NOCREATEDB
+    state:           present
+  no_log: true
+
+- name: "POSTGRESQL | Create ReviewDb database"
+  become_user: postgres
+  postgresql_db:
+    name:       "{{ gerrit_db_name }}"
+    owner:      "{{ gerrit_db_user }}"
+    encoding:   UTF8
+    lc_collate: en_US.UTF-8
+    lc_ctype:   en_US.UTF-8
+    template:   template0
+    state:      present
+
+- name: "POSTGRESQL | Grant all privileges on ReviewDb to gerrit user"
+  become_user: postgres
+  postgresql_privs:
+    database: "{{ gerrit_db_name }}"
+    privs:    ALL
+    type:     database
+    role:     "{{ gerrit_db_user }}"
+    state:    present

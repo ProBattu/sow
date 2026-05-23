@@ -1,0 +1,11 @@
+# Managed by Ansible – Gerrit3/roles/gerrit/templates/secure.config.j2
+# Mode 0600 – contains private keys only (no DB password for Gerrit 3.x NoteDb)
+
+[auth]
+	registerEmailPrivateKey = {{ lookup('password', gerrit_site_dir + '/.register_email_key length=32 chars=ascii_letters,digits') }}
+	restTokenPrivateKey = {{ lookup('password', gerrit_site_dir + '/.rest_token_key length=32 chars=ascii_letters,digits') }}
+
+{% if gerrit_smtp_password | length > 0 %}
+[sendemail]
+	smtpPass = {{ gerrit_smtp_password }}
+{% endif %}

@@ -1,0 +1,40 @@
+---
+- name: "SELINUX | Get SELinux status"
+  command: getenforce
+  register: _selinux_status
+  changed_when: false
+
+- name: "SELINUX | Label Gerrit HTTP port"
+  seport:
+    ports:  "{{ gerrit_http_port }}"
+    proto:  tcp
+    setype: http_port_t
+    state:  present
+  when: _selinux_status.stdout != "Disabled"
+  ignore_errors: yes
+
+- name: "SELINUX | Label Gerrit SSH port"
+  seport:
+    ports:  "{{ gerrit_ssh_port }}"
+    proto:  tcp
+    setype: ssh_port_t
+    state:  present
+  when: _selinux_status.stdout != "Disabled"
+  ignore_errors: yes
+
+- name: "SELINUX | Set file context on Gerrit home"
+  sefcontext:
+    target: "{{ gerrit_home }}(/.*)?"
+    setype: var_t
+    state:  present
+  when: _selinux_status.stdout != "Disabled"
+  ignore_errors: yes
+  notify: restorecon gerrit home
+
+- name: "SELINUX | Allow httpd_can_network_connect (for reverse proxy)"
+  seboolean:
+    name:       httpd_can_network_connect
+    state:      yes
+    persistent: yes
+  when: _selinux_status.stdout != "Disabled"
+  ignore_errors: yes

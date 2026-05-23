@@ -1,0 +1,14 @@
+---
+_gerrit_required_packages:
+  - git
+  - wget
+  - curl
+  - unzip
+  - policycoreutils
+  - policycoreutils-python
+  - setools-console
+  - firewalld
+  - libselinux-python
+  - python-firewall
+
+_gerrit_war_path: "{{ gerrit_home }}/gerrit.war"

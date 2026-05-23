@@ -1,0 +1,86 @@
+---
+# =============================================================================
+# Gerrit2/install_gerrit.yml
+# Pre-seeds gerrit.config with PostgreSQL settings BEFORE running gerrit init
+# so that the ReviewDb schema is created automatically on first run.
+# =============================================================================
+
+- name: "GERRIT | Check if WAR is already downloaded"
+  stat:
+    path: "{{ gerrit_home }}/gerrit.war"
+  register: _gerrit_war
+
+- name: "GERRIT | Download Gerrit {{ gerrit_version }} WAR"
+  get_url:
+    url:     "{{ gerrit_download_url }}"
+    dest:    "{{ gerrit_home }}/gerrit.war"
+    owner:   "{{ gerrit_user }}"
+    group:   "{{ gerrit_group }}"
+    mode:    "0644"
+    timeout: 600
+  when: not _gerrit_war.stat.exists
+
+- name: "GERRIT | Check if site is already initialised"
+  stat:
+    path: "{{ gerrit_site_dir }}/etc/gerrit.config"
+  register: _gerrit_config
+
+# Pre-seed config before init so gerrit init picks up PostgreSQL settings
+- name: "GERRIT | Create site etc/ directory (pre-init)"
+  file:
+    path:  "{{ gerrit_site_dir }}/etc"
+    state: directory
+    owner: "{{ gerrit_user }}"
+    group: "{{ gerrit_group }}"
+    mode:  "0750"
+  when: not _gerrit_config.stat.exists
+
+- name: "GERRIT | Pre-seed gerrit.config with PostgreSQL settings (pre-init)"
+  template:
+    src:   gerrit.config.j2
+    dest:  "{{ gerrit_site_dir }}/etc/gerrit.config"
+    owner: "{{ gerrit_user }}"
+    group: "{{ gerrit_group }}"
+    mode:  "0640"
+  when: not _gerrit_config.stat.exists
+
+- name: "GERRIT | Pre-seed secure.config with DB password (pre-init)"
+  template:
+    src:   secure.config.j2
+    dest:  "{{ gerrit_site_dir }}/etc/secure.config"
+    owner: "{{ gerrit_user }}"
+    group: "{{ gerrit_group }}"
+    mode:  "0600"
+  when: not _gerrit_config.stat.exists
+
+- name: "GERRIT | Build plugin flags"
+  set_fact:
+    _plugin_flags: "{{ gerrit_plugins | map('regex_replace', '^(.*)$', '--install-plugin \\1') | join(' ') }}"
+
+- name: "GERRIT | Initialise Gerrit site and create ReviewDb schema (first run)"
+  become_user: "{{ gerrit_user }}"
+  command: >
+    java
+    -Xms{{ gerrit_jvm_heap_min }}
+    -Xmx{{ gerrit_jvm_heap_max }}
+    -jar {{ gerrit_home }}/gerrit.war init
+    --batch
+    --no-auto-start
+    {{ _plugin_flags }}
+    -d {{ gerrit_site_dir }}
+  when: not _gerrit_config.stat.exists
+  register: _gerrit_init
+  notify: restart gerrit
+
+- name: "GERRIT | Show init output"
+  debug:
+    var: _gerrit_init.stdout_lines
+  when: _gerrit_init is changed
+
+- name: "GERRIT | Fix site directory ownership"
+  file:
+    path:    "{{ gerrit_site_dir }}"
+    state:   directory
+    owner:   "{{ gerrit_user }}"
+    group:   "{{ gerrit_group }}"
+    recurse: yes

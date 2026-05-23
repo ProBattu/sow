@@ -1,0 +1,13 @@
+---
+- name: reload systemd
+  systemd:
+    daemon_reload: yes
+
+- name: restart gerrit
+  systemd:
+    name:  gerrit
+    state: restarted
+
+- name: restorecon gerrit home
+  command: "restorecon -Rv {{ gerrit_home }}"
+  changed_when: true

@@ -1,0 +1,65 @@
+# Managed by Ansible – Gerrit2/roles/gerrit/templates/gerrit.config.j2
+# Gerrit 2.16.x with PostgreSQL ReviewDb backend.
+
+[gerrit]
+	basePath = git
+	canonicalWebUrl = {{ gerrit_canonical_url }}
+	serverId = {{ ansible_fqdn }}
+	reportBugUrl = https://bugs.chromium.org/p/gerrit/issues/list
+
+[database]
+	type = POSTGRESQL
+	hostname = {{ gerrit_db_host }}
+	port = {{ gerrit_db_port }}
+	database = {{ gerrit_db_name }}
+	username = {{ gerrit_db_user }}
+
+[index]
+	type = LUCENE
+
+[auth]
+	type = {{ gerrit_auth_type }}
+	gitBasicAuthPolicy = HTTP
+
+[receive]
+	enableSignedPush = false
+
+[sendemail]
+	smtpServer = {{ gerrit_smtp_server }}
+	smtpServerPort = {{ gerrit_smtp_port }}
+{% if gerrit_smtp_user | length > 0 %}
+	smtpUser = {{ gerrit_smtp_user }}
+{% endif %}
+	from = {{ gerrit_from_address }}
+
+[container]
+	user = {{ gerrit_user }}
+	javaHome = {{ java_home }}
+	heapLimit = {{ gerrit_jvm_heap_max }}
+	javaOptions = -Xms{{ gerrit_jvm_heap_min }}
+	javaOptions = -Djava.io.tmpdir={{ gerrit_site_dir }}/tmp
+
+[sshd]
+	listenAddress = *:{{ gerrit_ssh_port }}
+
+[httpd]
+	listenUrl = http://*:{{ gerrit_http_port }}/
+
+[cache]
+	directory = cache
+
+[download]
+	scheme = http
+	scheme = ssh
+	scheme = anon_http
+
+[plugins]
+	allowRemoteAdmin = false
+
+[download]
+	scheme = http
+	scheme = ssh
+	scheme = anon_http
+
+[plugins]
+	allowRemoteAdmin = false

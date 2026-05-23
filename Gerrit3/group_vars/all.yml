@@ -1,0 +1,62 @@
+---
+# =============================================================================
+# Gerrit3/group_vars/all.yml
+# Gerrit 3.x uses NoteDb – no external database is required.
+# =============================================================================
+
+# --- Gerrit release ----------------------------------------------------------
+gerrit_version:      "3.8.4"
+gerrit_download_url: "https://gerrit-releases.storage.googleapis.com/gerrit-{{ gerrit_version }}.war"
+gerrit_checksum:     ""   # Optional: sha256:<hash>
+
+# --- Java --------------------------------------------------------------------
+java_package: "java-11-openjdk-devel"
+java_home:    "/usr/lib/jvm/java-11-openjdk"
+
+# --- OS user/group -----------------------------------------------------------
+gerrit_user:  "gerrit"
+gerrit_group: "gerrit"
+gerrit_home:  "/opt/gerrit"
+
+# --- Site directory ----------------------------------------------------------
+gerrit_site_dir: "{{ gerrit_home }}/review_site"
+
+# --- Network -----------------------------------------------------------------
+gerrit_http_port:     8080
+gerrit_ssh_port:      29418
+gerrit_canonical_url: "http://{{ ansible_fqdn }}:{{ gerrit_http_port }}"
+
+# --- Authentication ----------------------------------------------------------
+# DEVELOPMENT_BECOME_ANY_ACCOUNT = open dev mode (no password)
+# Change to HTTP, LDAP, or OAUTH for production
+gerrit_auth_type: "DEVELOPMENT_BECOME_ANY_ACCOUNT"
+
+# --- Email -------------------------------------------------------------------
+gerrit_smtp_server:   "localhost"
+gerrit_smtp_port:     25
+gerrit_smtp_user:     ""
+gerrit_smtp_password: ""
+gerrit_admin_email:   "admin@example.com"
+gerrit_from_address:  "Gerrit Code Review <noreply@example.com>"
+
+# --- JVM tuning --------------------------------------------------------------
+gerrit_jvm_heap_min: "256m"
+gerrit_jvm_heap_max: "1024m"
+
+# --- Plugins -----------------------------------------------------------------
+gerrit_plugins:
+  - codemirror-editor
+  - commit-message-length-validator
+  - delete-project
+  - download-commands
+  - gitiles
+  - hooks
+  - replication
+  - reviewnotes
+  - singleusergroup
+  - webhooks
+
+# --- Firewall ----------------------------------------------------------------
+gerrit_firewall_ports:
+  - "{{ gerrit_http_port }}/tcp"
+  - "{{ gerrit_ssh_port }}/tcp"

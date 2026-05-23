@@ -1,0 +1,65 @@
+---
+- name: "PREREQS | Enable RHEL optional/extras repos (subscription systems)"
+  rhsm_repository:
+    name: "{{ item }}"
+    state: enabled
+  loop:
+    - rhel-7-server-optional-rpms
+    - rhel-7-server-extras-rpms
+  ignore_errors: yes
+
+- name: "PREREQS | Install EPEL for RHEL 7"
+  yum:
+    name:  "https://dl.fedoraproject.org/pub/epel/epel-release-latest-7.noarch.rpm"
+    state: present
+  ignore_errors: yes
+
+- name: "PREREQS | Install required system packages"
+  yum:
+    name:
+      - git
+      - wget
+      - curl
+      - unzip
+      - policycoreutils
+      - policycoreutils-python
+      - setools-console
+      - firewalld
+      - libselinux-python
+      - python-firewall
+    state: present
+    update_cache: yes
+
+- name: "PREREQS | Set open-file limits for gerrit user"
+  pam_limits:
+    domain:     "{{ gerrit_user }}"
+    limit_type: "{{ item.type }}"
+    limit_item: nofile
+    value:      "{{ item.value }}"
+  loop:
+    - { type: soft, value: 65536 }
+    - { type: hard, value: 65536 }
+
+- name: "PREREQS | Create gerrit OS group"
+  group:
+    name:   "{{ gerrit_group }}"
+    state:  present
+    system: yes
+
+- name: "PREREQS | Create gerrit OS user"
+  user:
+    name:        "{{ gerrit_user }}"
+    group:       "{{ gerrit_group }}"
+    home:        "{{ gerrit_home }}"
+    shell:       /bin/bash
+    system:      yes
+    create_home: yes
+    comment:     "Gerrit Code Review"
+
+- name: "PREREQS | Ensure Gerrit home directory exists"
+  file:
+    path:  "{{ gerrit_home }}"
+    state: directory
+    owner: "{{ gerrit_user }}"
+    group: "{{ gerrit_group }}"
+    mode:  "0750"

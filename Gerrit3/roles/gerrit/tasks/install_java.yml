@@ -1,0 +1,29 @@
+---
+- name: "JAVA | Install OpenJDK 11"
+  yum:
+    name:  "{{ java_package }}"
+    state: present
+
+- name: "JAVA | Set java-11 as default via alternatives"
+  alternatives:
+    name: java
+    path: "/usr/lib/jvm/java-11-openjdk/bin/java"
+  ignore_errors: yes
+
+- name: "JAVA | Write JAVA_HOME to /etc/profile.d/java.sh"
+  copy:
+    dest:  /etc/profile.d/java.sh
+    content: |
+      # Managed by Ansible
+      export JAVA_HOME=$(dirname $(dirname $(readlink -f $(which java))))
+      export PATH=$JAVA_HOME/bin:$PATH
+    mode:  "0644"
+
+- name: "JAVA | Verify Java installation"
+  command: java -version
+  register: _java_ver
+  changed_when: false
+
+- name: "JAVA | Display Java version"
+  debug:
+    msg: "{{ _java_ver.stderr | default(_java_ver.stdout) }}"

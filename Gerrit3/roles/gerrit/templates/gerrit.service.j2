@@ -1,0 +1,39 @@
+# Managed by Ansible – Gerrit3/roles/gerrit/templates/gerrit.service.j2
+
+[Unit]
+Description=Gerrit Code Review 3.x (NoteDb)
+Documentation=https://www.gerritcodereview.com/
+After=network.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ gerrit_user }}
+Group={{ gerrit_group }}
+
+Environment="JAVA_HOME={{ java_home }}"
+Environment="GERRIT_SITE={{ gerrit_site_dir }}"
+
+ExecStart=/usr/bin/java \
+    -Xms{{ gerrit_jvm_heap_min }} \
+    -Xmx{{ gerrit_jvm_heap_max }} \
+    -Djava.io.tmpdir={{ gerrit_site_dir }}/tmp \
+    -jar {{ gerrit_home }}/gerrit.war daemon \
+    --console-log \
+    -d {{ gerrit_site_dir }}
+
+ExecStop=/bin/kill -SIGTERM $MAINPID
+
+Restart=on-failure
+RestartSec=15
+TimeoutStartSec=120
+TimeoutStopSec=30
+
+LimitNOFILE=65536
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=gerrit
+
+[Install]
+WantedBy=multi-user.target

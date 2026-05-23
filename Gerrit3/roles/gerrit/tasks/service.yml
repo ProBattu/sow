@@ -1,0 +1,44 @@
+---
+- name: "SERVICE | Deploy Gerrit systemd unit"
+  template:
+    src:   gerrit.service.j2
+    dest:  /etc/systemd/system/gerrit.service
+    owner: root
+    group: root
+    mode:  "0644"
+  notify:
+    - reload systemd
+    - restart gerrit
+
+- name: "SERVICE | Force daemon-reload"
+  systemd:
+    daemon_reload: yes
+
+- name: "SERVICE | Enable and start Gerrit"
+  systemd:
+    name:    gerrit
+    state:   started
+    enabled: yes
+
+- name: "SERVICE | Wait for Gerrit HTTP port"
+  wait_for:
+    host:    "{{ ansible_default_ipv4.address }}"
+    port:    "{{ gerrit_http_port }}"
+    delay:   15
+    timeout: 180
+
+- name: "SERVICE | HTTP health check"
+  uri:
+    url:         "http://{{ ansible_default_ipv4.address }}:{{ gerrit_http_port }}"
+    method:      GET
+    status_code: [200, 302, 401]
+    timeout:     30
+  register: _health
+  retries:  6
+  delay:    10
+  until:    _health.status in [200, 302, 401]
+  ignore_errors: yes
+
+- name: "SERVICE | Report health check result"
+  debug:
+    msg: "Gerrit HTTP status: {{ _health.status | default('unknown') }}"

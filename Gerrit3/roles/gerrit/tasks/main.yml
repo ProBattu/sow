@@ -1,0 +1,32 @@
+---
+# =============================================================================
+# Gerrit3 role – task orchestration (NoteDb, no SQL database)
+# =============================================================================
+
+- name: "PREREQS | Install system prerequisites"
+  import_tasks: prerequisites.yml
+  tags: [gerrit, prereqs]
+
+- name: "JAVA | Install and configure Java 11"
+  import_tasks: install_java.yml
+  tags: [gerrit, java]
+
+- name: "GERRIT | Download and initialise Gerrit"
+  import_tasks: install_gerrit.yml
+  tags: [gerrit, install]
+
+- name: "GERRIT | Apply configuration"
+  import_tasks: configure_gerrit.yml
+  tags: [gerrit, configure]
+
+- name: "SELINUX | Apply SELinux policies"
+  import_tasks: selinux.yml
+  tags: [gerrit, selinux]
+
+- name: "SERVICE | Enable and start Gerrit service"
+  import_tasks: service.yml
+  tags: [gerrit, service]
+
+- name: "FIREWALL | Open required ports"
+  import_tasks: firewall.yml
+  tags: [gerrit, firewall]
